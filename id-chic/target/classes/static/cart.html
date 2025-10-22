@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ID CHIC - Carrito</title>
+    <link rel="icon" type="image/png" href="images/logoIcono.png">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/styles.css">
+</head>
+<body class="flex flex-col min-h-screen bg-pink-50">
+<!-- NAVBAR -->
+<header class="mb-2">
+    <iframe class="w-full h-20 border-none" src="components/navbar.html"></iframe>
+</header>
+
+<main class="flex-1 container mx-auto px-4 py-8">
+    <h1 class="text-3xl font-bold text-pink-700 mb-6 text-center">Tu Carrito</h1>
+
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <!-- Lista de items -->
+        <div class="lg:col-span-2 bg-white rounded-lg shadow-lg p-6">
+            <div id="cart-items" class="space-y-4 mb-6">
+                <!-- Items dinámicos -->
+            </div>
+
+            <div id="cart-empty" class="hidden text-center py-8 text-gray-500">
+                Tu carrito está vacío
+            </div>
+
+            <div class="flex justify-between">
+                <button onclick="window.location.href='products.html'"
+                        class="px-6 py-2 bg-gray-200 text-gray-700 rounded hover:bg-gray-300 transition-colors">
+                    Seguir comprando
+                </button>
+                <button onclick="limpiarCarrito()"
+                        class="px-6 py-2 bg-red-100 text-red-700 rounded hover:bg-red-200 transition-colors">
+                    Vaciar carrito
+                </button>
+            </div>
+        </div>
+
+        <!-- Resumen y pago -->
+        <aside class="bg-white rounded-lg shadow-lg p-6 h-fit">
+            <h2 class="text-xl font-bold mb-4">Resumen de compra</h2>
+
+            <div class="space-y-2 text-sm mb-4">
+                <div class="flex justify-between">
+                    <span>Productos</span>
+                    <span id="summary-count">0</span>
+                </div>
+                <div class="flex justify-between">
+                    <span>Subtotal</span>
+                    <span id="summary-subtotal">$0</span>
+                </div>
+                <div class="flex justify-between">
+                    <span>Envío</span>
+                    <span id="summary-shipping">$0</span>
+                </div>
+                <div class="border-t pt-2 mt-2 flex justify-between font-semibold">
+                    <span>Total</span>
+                    <span id="summary-total" class="text-pink-700">$0</span>
+                </div>
+                <p id="shipping-note" class="text-xs text-gray-500"></p>
+            </div>
+
+            <h3 class="text-sm font-bold mb-2">Método de pago</h3>
+            <div class="space-y-2 mb-4" id="payment-methods">
+                <label class="flex items-center gap-2">
+                    <input type="radio" name="payment" value="NEQUI" class="accent-pink-700">
+                    <span>Nequi</span>
+                </label>
+                <label class="flex items-center gap-2">
+                    <input type="radio" name="payment" value="BANCOLOMBIA" class="accent-pink-700">
+                    <span>Bancolombia</span>
+                </label>
+                <label class="flex items-center gap-2">
+                    <input type="radio" name="payment" value="TARJETA" class="accent-pink-700">
+                    <span>Tarjeta (Crédito/Débito)</span>
+                </label>
+                <label class="flex items-center gap-2">
+                    <input type="radio" name="payment" value="CONTRAENTREGA" class="accent-pink-700">
+                    <span>Contraentrega</span>
+                </label>
+            </div>
+
+            <button id="checkout-button"
+                    onclick="realizarCompra()"
+                    class="w-full px-6 py-3 bg-pink-700 text-white rounded hover:bg-pink-800 transition-colors disabled:opacity-60 disabled:cursor-not-allowed">
+                Pagar ahora
+            </button>
+
+            <p id="checkout-error" class="hidden mt-3 text-red-600 text-sm"></p>
+        </aside>
+    </div>
+</main>
+
+<!-- Footer -->
+<footer>
+    <iframe class="w-full h-[14rem] border-none" src="components/footer.html"></iframe>
+</footer>
+
+<script src="js/products.js"></script>
+<script src="js/cart.js"></script>
+<script>
+    // ---------- UI helpers ----------
+    function formatoCOP(n){ return '$' + n.toLocaleString('es-CO'); }
+
+    function actualizarResumen() {
+        const countEl     = document.getElementById('summary-count');
+        const subtotalEl  = document.getElementById('summary-subtotal');
+        const shippingEl  = document.getElementById('summary-shipping');
+        const totalEl     = document.getElementById('summary-total');
+        const noteEl      = document.getElementById('shipping-note');
+        const checkoutBtn = document.getElementById('checkout-button');
+
+        const summary = cart.getSummary();
+        countEl.textContent    = summary.itemsCount + ' item' + (summary.itemsCount !== 1 ? 's' : '');
+        subtotalEl.textContent = formatoCOP(summary.subtotal);
+        shippingEl.textContent = summary.shipping === 0 ? 'Gratis' : formatoCOP(summary.shipping);
+        totalEl.textContent    = formatoCOP(summary.total);
+
+        noteEl.textContent = summary.shipping === 0
+            ? '¡Envío gratis aplicado por compras desde $60.000!'
+            : 'Envío fijo de $9.000. Envío gratis desde $60.000.';
+
+        // habilitar/deshabilitar pagar
+        checkoutBtn.disabled = cart.items.length === 0;
+    }
+
+    function actualizarVistaCarrito() {
+        const cartItemsContainer = document.getElementById('cart-items');
+        const cartEmptyMessage   = document.getElementById('cart-empty');
+
+        if (cart.items.length === 0) {
+            cartItemsContainer.innerHTML = '';
+            cartEmptyMessage.classList.remove('hidden');
+            actualizarResumen();
+            return;
+        }
+        cartEmptyMessage.classList.add('hidden');
+
+        cartItemsContainer.innerHTML = cart.items.map(item => `
+                <div class="flex items-center justify-between p-4 bg-gray-50 rounded">
+                    <div class="flex items-center space-x-4">
+                        <img src="${item.imagen}" alt="${item.nombre}" class="w-16 h-16 object-cover rounded">
+                        <div>
+                            <h3 class="font-semibold">${item.nombre}</h3>
+                            <p class="text-pink-700">${formatoCOP(item.precio)}</p>
+                        </div>
+                    </div>
+                    <div class="flex items-center space-x-4">
+                        <div class="flex items-center space-x-2">
+                            <button onclick="actualizarCantidad('${item.id}', ${item.quantity - 1})"
+                                    class="px-2 py-1 bg-gray-200 rounded">-</button>
+                            <span class="w-8 text-center">${item.quantity}</span>
+                            <button onclick="actualizarCantidad('${item.id}', ${item.quantity + 1})"
+                                    class="px-2 py-1 bg-gray-200 rounded">+</button>
+                        </div>
+                        <button onclick="eliminarDelCarrito('${item.id}')"
+                                class="text-red-500 hover:text-red-700">🗑️</button>
+                    </div>
+                </div>
+            `).join('');
+
+        actualizarResumen();
+    }
+
+    function actualizarCantidad(productId, newQuantity) {
+        if (newQuantity < 1) {
+            eliminarDelCarrito(productId);
+            return;
+        }
+        if (cart.updateQuantity(productId, newQuantity)) {
+            actualizarVistaCarrito();
+        }
+    }
+
+    function eliminarDelCarrito(productId) {
+        cart.removeItem(productId);
+        actualizarVistaCarrito();
+    }
+
+    function limpiarCarrito() {
+        cart.clear();
+        actualizarVistaCarrito();
+    }
+
+    function realizarCompra() {
+        const errorEl = document.getElementById('checkout-error');
+        errorEl.classList.add('hidden');
+        errorEl.textContent = '';
+
+        const metodo = document.querySelector('input[name="payment"]:checked')?.value || null;
+        if (!metodo) {
+            errorEl.textContent = 'Por favor, selecciona un método de pago.';
+            errorEl.classList.remove('hidden');
+            return;
+        }
+
+        cart.setPaymentMethod(metodo);
+        // Ejecuta checkout (valida stock y actualiza en backend)
+        cart.checkout().then(exito => {
+            if (exito) {
+                // Mensaje ya lo muestra cart.checkout(); acá refrescamos y redirigimos suave
+                actualizarVistaCarrito();
+                setTimeout(() => window.location.href = 'products.html', 1800);
+            } else {
+                actualizarVistaCarrito();
+            }
+        });
+    }
+
+    // Inicializar vista del carrito
+    document.addEventListener('DOMContentLoaded', () => {
+        // Controlar clicks en método de pago para guardar preferencia
+        document.getElementById('payment-methods').addEventListener('change', (e) => {
+            if (e.target?.name === 'payment') {
+                cart.setPaymentMethod(e.target.value);
+            }
+        });
+
+        // Si había un método guardado, selecciónalo
+        const saved = cart.getPaymentMethod();
+        if (saved) {
+            const input = document.querySelector(`input[name="payment"][value="${saved}"]`);
+            if (input) input.checked = true;
+        }
+
+        actualizarVistaCarrito();
+    });
+</script>
+</body>
+</html>

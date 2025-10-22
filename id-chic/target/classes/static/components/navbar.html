@@ -1,0 +1,60 @@
+<head>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="../css/styles.css" />
+</head>
+
+<nav class="bg-pink-700 text-white p-4 mb-4">
+  <div class="container mx-auto flex justify-between items-center">
+    <a href="../index.html" target="_parent" class="text-2xl font-bold">ID CHIC</a>
+
+    <div class="hidden space-x-6 md:flex items-center">
+      <a href="../index.html" target="_parent" class="nav-link">Inicio</a>
+      <a href="../products.html" target="_parent" class="nav-link">Productos</a>
+      <a href="../cart.html" target="_parent" class="nav-link">Carrito</a>
+      <a href="../contact.html" target="_parent" class="nav-link">Contacto</a>
+
+      <a id="login-link" href="../login.html" target="_parent" class="nav-link">Iniciar Sesión</a>
+
+      <span id="user-role" class="ml-4 font-semibold text-blue-200"></span>
+      <button id="logout-btn"
+              class="hidden ml-4 bg-white text-pink-700 px-3 py-1 rounded hover:bg-gray-100 transition">
+        Cerrar sesión
+      </button>
+    </div>
+
+    <button class="md:hidden bg-white text-black px-2 py-1 rounded" aria-label="Abrir menú">☰</button>
+  </div>
+</nav>
+
+<script>
+  document.addEventListener("DOMContentLoaded", () => {
+    const rol = localStorage.getItem("rol");
+    const email = localStorage.getItem("email");
+    const loginLink = document.getElementById("login-link");
+    const userRole  = document.getElementById("user-role");
+    const logoutBtn = document.getElementById("logout-btn");
+
+    if (rol && email) {
+      userRole.textContent = rol;
+      logoutBtn.classList.remove("hidden");
+      loginLink.classList.add("hidden");
+    }
+
+    logoutBtn.addEventListener("click", async () => {
+      try { await fetch("/api/auth/logout", { method: "POST" }); } catch {}
+      // Limpia credenciales
+      localStorage.removeItem("rol");
+      localStorage.removeItem("email");
+
+      // Notifica al documento padre (products/index) que hubo logout
+      try { window.top?.postMessage({ type: "logout" }, "*"); } catch {}
+
+      // Redirige el documento principal (sale del iframe)
+      if (window.top) {
+        window.top.location.href = "../index.html";
+      } else {
+        window.location.href = "../index.html";
+      }
+    });
+  });
+</script>

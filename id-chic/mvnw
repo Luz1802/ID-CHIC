@@ -1,0 +1,21 @@
+#!/bin/sh
+MVNW_VERBOSE=false
+if [ "$MVNW_VERBOSE" = "true" ]; then
+  echo "[DEBUG] Using Maven Wrapper"
+fi
+
+WRAPPER_JAR="$(dirname "$0")/.mvn/wrapper/maven-wrapper.jar"
+WRAPPER_LAUNCHER=org.apache.maven.wrapper.MavenWrapperMain
+
+if [ ! -f "$WRAPPER_JAR" ]; then
+  echo "The Maven Wrapper JAR could not be found at $WRAPPER_JAR"
+  exit 1
+fi
+
+JAVA_EXE=java
+if [ -n "$JAVA_HOME" ]; then
+  JAVA_EXE="$JAVA_HOME/bin/java"
+fi
+
+exec "$JAVA_EXE" -cp "$WRAPPER_JAR" $WRAPPER_LAUNCHER "$@"
+
